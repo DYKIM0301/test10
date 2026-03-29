@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>LG헬로비전 견적 계산기</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f2f4f7;
+padding:20px;
+margin:0;
+}
+
+h2{
+text-align:center;
+}
+
+table{
+border-collapse:collapse;
+width:100%;
+max-width:900px;
+margin:auto;
+background:white;
+}
+
+td{
+border:1px solid #333;
+padding:8px;
+text-align:center;
+}
+
+.blue{
+background:#1f77b4;
+color:white;
+font-weight:bold;
+}
+
+.yellow{
+background:#fff3a0;
+}
+
+.red{
+background:#ff3b3b;
+color:white;
+font-weight:bold;
+}
+
+button{
+margin:10px;
+padding:12px 18px;
+font-size:16px;
+border:none;
+border-radius:8px;
+background:#1f77b4;
+color:white;
+cursor:pointer;
+}
+
+.quote{
+
+width:210mm;
+min-height:297mm;
+background:white;
+margin:30px auto;
+padding:40px;
+box-sizing:border-box;
+
+}
+
+.header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.logo{
+height:50px;
+}
+
+.redline{
+border:2px solid #e60023;
+margin:20px 0;
+}
+
+.serviceTable{
+width:100%;
+margin-top:20px;
+}
+
+.serviceTable th{
+background:#f0f2f5;
+padding:10px;
+}
+
+.serviceTable td{
+padding:10px;
+}
+
+.priceBox{
+background:#0b1a33;
+color:white;
+padding:15px;
+margin-top:20px;
+border-radius:10px;
+}
+
+.priceRow{
+display:flex;
+justify-content:space-between;
+font-size:18px;
+margin:6px 0;
+}
+
+.savingBox{
+
+background:#ffe9e9;
+border:3px solid #ff3b3b;
+padding:25px;
+border-radius:12px;
+margin-top:20px;
+text-align:center;
+
+}
+
+.savingTitle{
+
+font-size:24px;
+font-weight:bold;
+color:#e60023;
+
+}
+
+.savingRow{
+
+font-size:20px;
+margin-top:10px;
+
+}
+
+.savingRow span{
+
+font-size:28px;
+font-weight:bold;
+color:#ff0000;
+
+}
+
+.noticeBox{
+
+margin-top:40px;
+background:#f1f3f6;
+padding:20px;
+font-size:14px;
+
+}
+
+.noticeBox ul{
+padding-left:20px;
+}
+
+@media print{
+
+button{
+display:none;
+}
+
+body{
+background:white;
+}
+
+}
+
+</style>
+
+<script>
+
+function calc(){
+
+let a_fee = Number(a_fee_i.value||0)
+let b_fee = Number(b_fee_i.value||0)
+
+let a_gift = Number(a_gift_i.value||0)
+let b_gift = Number(b_gift_i.value||0)
+
+let a_free = Number(a_free_i.value||0)
+let b_free = Number(b_free_i.value||0)
+
+let contract=36
+
+let a_total=(a_fee*contract)-a_gift-(a_free*a_fee)
+let b_total=(b_fee*contract)-b_gift-(b_free*b_fee)
+
+let a_avg=Math.round(a_total/contract)
+let b_avg=Math.round(b_total/contract)
+
+a_total_v.innerText=a_total.toLocaleString()
+b_total_v.innerText=b_total.toLocaleString()
+
+a_avg_v.innerText=a_avg.toLocaleString()
+b_avg_v.innerText=b_avg.toLocaleString()
+
+}
+
+function makeQuote(){
+
+q_receiver.innerText=receiver.value+" 님"
+quote_date.innerText=date.value
+q_manager.innerText=manager.value
+q_phone.innerText=phone.value
+
+qa_fee.innerText=a_fee_i.value
+qb_fee.innerText=b_fee_i.value
+
+qa_gift.innerText=a_gift_i.value
+qb_gift.innerText=b_gift_i.value
+
+qa_free.innerText=a_free_i.value
+qb_free.innerText=b_free_i.value
+
+qa_contract.innerText="36"
+qb_contract.innerText="36"
+
+qa_total.innerText=a_total_v.innerText
+qb_total.innerText=b_total_v.innerText
+
+qa_avg.innerText=a_avg_v.innerText
+qb_avg.innerText=b_avg_v.innerText
+
+qa_avg_box.innerText=a_avg_v.innerText+" 원"
+qb_avg_box.innerText=b_avg_v.innerText+" 원"
+
+let save_month=Number(a_avg_v.innerText.replace(/,/g,''))-Number(b_avg_v.innerText.replace(/,/g,''))
+
+let save_total=save_month*36
+
+if(save_month>0){
+
+save_month_v.innerText=save_month.toLocaleString()+" 원"
+save_total_v.innerText=save_total.toLocaleString()+" 원"
+
+}
+
+}
+
+function downloadImage(){
+
+html2canvas(document.querySelector("#quote"),{scale:3}).then(canvas=>{
+
+let link=document.createElement("a")
+link.download="견적서.png"
+link.href=canvas.toDataURL()
+link.click()
+
+})
+
+}
+
+async function downloadPDF(){
+
+const {jsPDF}=window.jspdf
+
+html2canvas(document.querySelector("#quote"),{scale:3}).then(canvas=>{
+
+let img=canvas.toDataURL("image/png")
+
+let pdf=new jsPDF("p","mm","a4")
+
+pdf.addImage(img,'PNG',0,0,210,297)
+
+pdf.save("LG헬로비전견적서.pdf")
+
+})
+
+}
+
+function shareKakao(){
+
+let text="LG헬로비전 통신비 견적서를 확인해보세요."
+
+let url=location.href
+
+window.open("https://share.kakao.com/?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(text))
+
+}
+
+window.onload=function(){
+
+let today=new Date().toISOString().substring(0,10)
+
+date.value=today
+
+}
+
+</script>
+
+</head>
+
+<body>
+
+<h2>통신사 요금 비교 계산기</h2>
+
+<table>
+
+<tr>
+<td>수신인</td>
+<td><input id="receiver"></td>
+<td>견적일</td>
+<td><input id="date" type="date"></td>
+</tr>
+
+<tr>
+<td>담당자</td>
+<td><input id="manager"></td>
+<td>연락처</td>
+<td><input id="phone"></td>
+</tr>
+
+</table>
+
+<br>
+
+<table>
+
+<tr>
+<td class="blue">항목</td>
+<td class="blue">타 통신사</td>
+<td class="blue">LG헬로비전</td>
+</tr>
+
+<tr>
+<td class="blue">월요금</td>
+<td class="yellow"><input id="a_fee_i" type="number" oninput="calc()"></td>
+<td class="yellow"><input id="b_fee_i" type="number" oninput="calc()"></td>
+</tr>
+
+<tr>
+<td class="blue">사은품</td>
+<td class="yellow"><input id="a_gift_i" type="number" oninput="calc()"></td>
+<td class="yellow"><input id="b_gift_i" type="number" oninput="calc()"></td>
+</tr>
+
+<tr>
+<td class="blue">무료개월</td>
+<td class="yellow"><input id="a_free_i" type="number" oninput="calc()"></td>
+<td class="yellow"><input id="b_free_i" type="number" oninput="calc()"></td>
+</tr>
+
+<tr>
+<td class="blue">36개월 총 부담금</td>
+<td class="red" id="a_total_v">0</td>
+<td class="red" id="b_total_v">0</td>
+</tr>
+
+<tr>
+<td class="blue">월평균 요금</td>
+<td class="red" id="a_avg_v">0</td>
+<td class="red" id="b_avg_v">0</td>
+</tr>
+
+</table>
+
+<div style="text-align:center">
+
+<button onclick="makeQuote()">견적서 만들기</button>
+<button onclick="downloadImage()">이미지 저장</button>
+<button onclick="downloadPDF()">PDF 다운로드</button>
+<button onclick="shareKakao()">카카오톡 공유</button>
+
+</div>
+
+
+<div id="quote" class="quote">
+
+<div class="header">
+
+<h1>LG헬로비전 다회선 견적서</h1>
+
+<img src="logo.png" class="logo">
+
+</div>
+
+<hr class="redline">
+
+<h3>수신 : <span id="q_receiver"></span></h3>
+
+<p>견적작성일 : <span id="quote_date"></span></p>
+<p>담당자 : <span id="q_manager"></span> / <span id="q_phone"></span></p>
+
+<table class="serviceTable">
+
+<tr>
+<th>항목</th>
+<th>타 통신사</th>
+<th>LG헬로비전</th>
+</tr>
+
+<tr>
+<td>월요금</td>
+<td id="qa_fee"></td>
+<td id="qb_fee"></td>
+</tr>
+
+<tr>
+<td>사은품</td>
+<td id="qa_gift"></td>
+<td id="qb_gift"></td>
+</tr>
+
+<tr>
+<td>무료개월</td>
+<td id="qa_free"></td>
+<td id="qb_free"></td>
+</tr>
+
+<tr>
+<td>약정</td>
+<td id="qa_contract"></td>
+<td id="qb_contract"></td>
+</tr>
+
+<tr>
+<td>36개월 총 부담금</td>
+<td id="qa_total"></td>
+<td id="qb_total"></td>
+</tr>
+
+<tr>
+<td>월평균 요금</td>
+<td id="qa_avg"></td>
+<td id="qb_avg"></td>
+</tr>
+
+</table>
+
+
+<div class="priceBox">
+
+<div class="priceRow">
+<span>타 통신사 월 평균</span>
+<span id="qa_avg_box"></span>
+</div>
+
+<div class="priceRow">
+<span>LG헬로비전 월 평균</span>
+<span id="qb_avg_box"></span>
+</div>
+
+</div>
+
+<div class="savingBox">
+
+<div class="savingTitle">LG헬로비전 이용 시 절감 금액</div>
+
+<div class="savingRow">
+월 절감 금액
+<span id="save_month_v"></span>
+</div>
+
+<div class="savingRow">
+3년 총 절감 금액
+<span id="save_total_v"></span>
+</div>
+
+</div>
+
+
+<div class="noticeBox">
+
+<b>[ 견적 및 계약 안내사항 ]</b>
+
+<ul>
+
+<li>본 견적은 <b>3년약정 신규가입 기준</b>이며 초기 옥외 공사 및 장비 <b>설치비 전액 면제 조건</b>입니다.</li>
+
+<li><b>QR코드</b>를 스마트폰으로 스캔하시면 <b>방송 채널편성표</b>를 바로 확인하실 수 있습니다.</li>
+
+<li><b>구비서류</b> (개인/개인사업자) 신분증, 도장 (법인) 사업자등록증, 인감도장, 인감증명서, 대표신분증 외 별도안내</li>
+
+<li><b>계약진행절차</b> ①구두 청약 → ②건물 실사 → ③본 계약 체결(고객 미팅) → ④옥외 설비 공사 → ⑤택내 설치</li>
+
+<li>담당자를 통해 제휴 카드 신청 시 이용 실적에 따라 <b>매월 1~2만원대 추가 요금 할인</b>이 가능합니다.</li>
+
+</ul>
+
+</div>
+
+</div>
+
+</body>
+</html>
